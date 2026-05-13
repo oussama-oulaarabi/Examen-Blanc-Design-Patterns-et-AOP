@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>ENSET Drawing App - Design Patterns</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 1000px; margin: 0 auto; padding: 20px; background: #f5f5f5; }
+        h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+        h2 { color: #283593; }
+        .badge { background: #e8eaf6; padding: 2px 10px; border-radius: 12px; font-size: 0.85em; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin: 15px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .flex { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        input, select { padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-primary { background: #1a237e; color: white; }
+        .btn-success { background: #2e7d32; color: white; }
+        .btn-danger { background: #c62828; color: white; }
+        .btn-warn { background: #f57f17; color: white; }
+        .btn-outline { background: transparent; border: 1px solid #1a237e; color: #1a237e; }
+        pre { background: #fafafa; border: 1px solid #eee; padding: 15px; border-radius: 4px; overflow-x: auto; font-size: 13px; }
+        .login-box { max-width: 400px; margin: 100px auto; text-align: center; }
+        .login-box input { width: 100%; margin: 5px 0; }
+        .login-box button { width: 100%; margin-top: 10px; }
+        .hidden { display: none; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background: #e8eaf6; }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #333; color: white; padding: 12px 24px; border-radius: 4px; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .pattern-tag { display: inline-block; background: #e8eaf6; padding: 3px 8px; border-radius: 4px; font-size: 0.8em; margin: 2px; color: #1a237e; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="loginPage">
+        <div class="card login-box">
+            <h2>ENSET Drawing App</h2>
+            <p style="color:#666;">Authentification requise</p>
+            <input type="text" id="loginUser" placeholder="Username" value="admin"><br>
+            <input type="password" id="loginPass" placeholder="Password" value="admin123"><br>
+            <button class="btn-primary" onclick="doLogin()">Connexion</button>
+            <p style="margin-top:15px;font-size:0.85em;color:#888;">
+                admin/admin123 (ADMIN+USER) | user/user123 (USER)
+            </p>
+        </div>
+    </div>
+
+    <div id="appPage" class="hidden">
+        <div class="flex" style="justify-content:space-between;">
+            <h1>ENSET Drawing App <span class="badge">Design Patterns</span></h1>
+            <div>
+                <span id="userInfo" style="margin-right:10px;"></span>
+                <button class="btn-danger" onclick="doLogout()">Deconnexion</button>
+            </div>
+        </div>
+
+        <div style="text-align:center;margin:10px 0;">
+            <span class="pattern-tag">Composite</span>
+            <span class="pattern-tag">Observer</span>
+            <span class="pattern-tag">Strategy</span>
+            <span class="pattern-tag">Singleton</span>
+            <span class="pattern-tag">AOP (Logging + Security)</span>
+        </div>
+
+        <div class="card">
+            <h2>Ajouter une figure</h2>
+            <div class="flex">
+                <select id="figureType">
+                    <option value="cercle">Cercle</option>
+                    <option value="rectangle">Rectangle</option>
+                </select>
+                <span id="coords">
+                    X: <input type="number" id="px" value="0" step="0.5" style="width:70px;">
+                    Y: <input type="number" id="py" value="0" step="0.5" style="width:70px;">
+                </span>
+                <span id="cercleParams">
+                    Rayon: <input type="number" id="rayon" value="5" step="0.5" style="width:70px;">
+                </span>
+                <span id="rectParams" class="hidden">
+                    L: <input type="number" id="largeur" value="4" step="0.5" style="width:70px;">
+                    H: <input type="number" id="hauteur" value="3" step="0.5" style="width:70px;">
+                </span>
+                <button class="btn-success" onclick="addFigure()">Ajouter</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="flex" style="justify-content:space-between;">
+                <h2>Figures du dessin</h2>
+                <div class="flex">
+                    <button class="btn-warn" onclick="traiterDessin()">Traiter</button>
+                    <button class="btn-outline" onclick="setStrategie('standard')">Strategie Standard</button>
+                    <button class="btn-outline" onclick="setStrategie('detaille')">Strategie Detaillee</button>
+                    <button class="btn-primary" onclick="loadFigures()">Rafraichir</button>
+                </div>
+            </div>
+            <pre id="figureList">(chargement...)</pre>
+        </div>
+
+        <div class="card">
+            <h2>Parametrage (Observer)</h2>
+            <div class="flex">
+                Epaisseur: <input type="number" id="epaisseur" value="1" min="1" style="width:70px;">
+                Contour (hex): <input type="text" id="contour" value="000000" style="width:90px;">
+                Remplissage (hex): <input type="text" id="remplissage" value="FFFFFF" style="width:90px;">
+                <button class="btn-warn" onclick="updateParametrage()">Appliquer</button>
+            </div>
+            <p style="font-size:0.85em;color:#888;">Toutes les figures seront notifiees du changement</p>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let currentRoles = [];
+
+        function showToast(msg) {
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
+        }
+
+        document.getElementById('figureType').addEventListener('change', function() {
+            document.getElementById('cercleParams').classList.toggle('hidden', this.value !== 'cercle');
+            document.getElementById('rectParams').classList.toggle('hidden', this.value !== 'rectangle');
+        });
+
+        function doLogin() {
+            const u = document.getElementById('loginUser').value;
+            const p = document.getElementById('loginPass').value;
+            fetch('/api/login?username=' + encodeURIComponent(u) + '&password=' + encodeURIComponent(p), { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        currentUser = data.user;
+                        currentRoles = data.roles;
+                        document.getElementById('loginPage').classList.add('hidden');
+                        document.getElementById('appPage').classList.remove('hidden');
+                        document.getElementById('userInfo').textContent = currentUser + ' (' + currentRoles.join(', ') + ')';
+                        loadFigures();
+                        showToast('Connecte en tant que ' + currentUser);
+                    } else {
+                        showToast('Identifiants incorrects');
+                    }
+                });
+        }
+
+        function doLogout() {
+            fetch('/api/logout', { method: 'POST' })
+                .then(() => {
+                    currentUser = null;
+                    document.getElementById('loginPage').classList.remove('hidden');
+                    document.getElementById('appPage').classList.add('hidden');
+                });
+        }
+
+        function loadFigures() {
+            fetch('/api/figures')
+                .then(r => {
+                    if (r.status === 403) { showToast('Acces refuse'); return null; }
+                    return r.json();
+                })
+                .then(data => {
+                    if (data) {
+                        document.getElementById('figureList').textContent =
+                            data.figures.join('\n') + '\n\n--- Total: ' + data.total + ' figure(s) ---';
+                    }
+                })
+                .catch(e => showToast('Erreur: ' + e));
+        }
+
+        function addFigure() {
+            const type = document.getElementById('figureType').value;
+            const x = document.getElementById('px').value;
+            const y = document.getElementById('py').value;
+            let url;
+            if (type === 'cercle') {
+                url = '/api/figures/cercle?x=' + x + '&y=' + y + '&rayon=' + document.getElementById('rayon').value;
+            } else {
+                url = '/api/figures/rectangle?x=' + x + '&y=' + y + '&largeur=' + document.getElementById('largeur').value + '&hauteur=' + document.getElementById('hauteur').value;
+            }
+            fetch(url, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => { showToast(data.message || data.figure); loadFigures(); })
+                .catch(e => showToast('Erreur: ' + e));
+        }
+
+        function traiterDessin() {
+            fetch('/api/traiter')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('figureList').textContent = data.resultat;
+                    showToast('Traitement effectue');
+                })
+                .catch(e => showToast('Erreur: ' + e));
+        }
+
+        function setStrategie(type) {
+            fetch('/api/strategie/' + type, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => showToast(data.message))
+                .catch(e => showToast('Erreur: ' + e));
+        }
+
+        function updateParametrage() {
+            const ep = document.getElementById('epaisseur').value;
+            const co = parseInt(document.getElementById('contour').value, 16) || 0;
+            const re = parseInt(document.getElementById('remplissage').value, 16) || 0xFFFFFF;
+            fetch('/api/parametrage?epaisseur=' + ep + '&contour=' + co + '&remplissage=' + re, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => { showToast(data.message); loadFigures(); })
+                .catch(e => showToast('Erreur: ' + e));
+        }
+    </script>
+</body>
+</html>

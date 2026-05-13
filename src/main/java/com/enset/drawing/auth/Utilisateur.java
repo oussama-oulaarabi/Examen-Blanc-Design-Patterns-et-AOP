@@ -1,0 +1,21 @@
+package com.enset.drawing.auth;
+
+import java.util.Set;
+
+public class Utilisateur {
+    private String username;
+    private String password;
+    private Set<String> roles;
+
+    public Utilisateur(String username, String password, Set<String> roles) {
+        this.username = username;
+        this.password = password;
+        this.roles = roles;
+    }
+
+    public String getUsername() { return username; }
+    public String getPassword() { return password; }
+    public Set<String> getRoles() { return roles; }
+
+    public boolean hasRole(String role) { return roles.contains(role); }
+}
